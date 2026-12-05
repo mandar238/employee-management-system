@@ -1,0 +1,192 @@
+
+{% extends 'employees/base.html' %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold">Attendance Calendar</h2>
+        <p class="text-muted mb-0">
+            View attendance for all employees
+        </p>
+    </div>
+</div>
+
+<!-- Employee Filter -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+
+            <div class="col-md-5">
+                <label class="form-label">Filter by Employee</label>
+
+                <select name="employee_id" class="form-select">
+                    <option value="">All Employees</option>
+
+                    {% for employee in employees %}
+                    <option value="{{ employee.employee_id }}"
+                        {% if selected_employee == employee.employee_id %}
+                            selected
+                        {% endif %}>
+                        {{ employee.employee_id }} -
+                        {{ employee.first_name }} {{ employee.last_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <input type="hidden" name="month" value="{{ month }}">
+            <input type="hidden" name="year" value="{{ year }}">
+
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary">
+                    Apply Filter
+                </button>
+
+                <a href="{% url 'attendance_calendar' %}?month={{ month }}&year={{ year }}"
+                   class="btn btn-outline-secondary">
+                    Reset
+                </a>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<!-- Calendar Header -->
+<div class="card shadow-sm border-0 mb-4">
+
+    <div class="card-header bg-white py-3">
+        <div class="d-flex justify-content-between align-items-center">
+
+            <a href="?month={{ previous_month }}&year={{ previous_year }}{% if selected_employee %}&employee_id={{ selected_employee|urlencode }}{% endif %}"
+               class="btn btn-outline-primary btn-sm">
+                &laquo; Previous
+            </a>
+
+            <h4 class="mb-0 fw-bold">
+                {{ month_name }} {{ year }}
+            </h4>
+
+            <a href="?month={{ next_month }}&year={{ next_year }}{% if selected_employee %}&employee_id={{ selected_employee|urlencode }}{% endif %}"
+               class="btn btn-outline-primary btn-sm">
+                Next &raquo;
+            </a>
+
+        </div>
+    </div>
+
+    <div class="card-body p-2">
+
+        <div class="table-responsive">
+            <table class="table table-bordered text-center align-middle mb-0"
+                   style="table-layout: fixed;">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Monday</th>
+                        <th>Tuesday</th>
+                        <th>Wednesday</th>
+                        <th>Thursday</th>
+                        <th>Friday</th>
+                        <th>Saturday</th>
+                        <th>Sunday</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for week in weeks %}
+                    <tr>
+
+                        {% for day in week %}
+                        <td class="text-start p-2"
+                            style="height: 150px; vertical-align: top;
+                            {% if not day.in_month %}background-color: #f5f5f5;{% endif %}
+                            {% if day.is_today %}border: 2px solid #0d6efd;{% endif %}">
+
+                            <div class="fw-bold mb-2
+                                {% if not day.in_month %}text-muted{% endif %}">
+                                {{ day.day }}
+                            </div>
+
+                            {% for record in day.records %}
+
+                            <div class="small border rounded p-1 mb-1
+                                {% if record.status == 'PRESENT' %}
+                                    bg-success-subtle
+                                {% elif record.status == 'ABSENT' %}
+                                    bg-danger-subtle
+                                {% elif record.status == 'HALF_DAY' %}
+                                    bg-warning-subtle
+                                {% elif record.status == 'ON_LEAVE' %}
+                                    bg-info-subtle
+                                {% endif %}">
+
+                                <strong>
+                                    {{ record.employee.first_name }}
+                                </strong>
+
+                                <br>
+
+                                {% if record.status == 'PRESENT' %}
+                                    <span class="badge bg-success">Present</span>
+                                {% elif record.status == 'ABSENT' %}
+                                    <span class="badge bg-danger">Absent</span>
+                                {% elif record.status == 'HALF_DAY' %}
+                                    <span class="badge bg-warning text-dark">Half Day</span>
+                                {% elif record.status == 'ON_LEAVE' %}
+                                    <span class="badge bg-info text-dark">On Leave</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">
+                                        {{ record.status }}
+                                    </span>
+                                {% endif %}
+
+                                <div class="text-muted mt-1">
+                                    In: {{ record.check_in|time:"H:i"|default:"-" }}
+                                    <br>
+                                    Out: {{ record.check_out|time:"H:i"|default:"-" }}
+                                </div>
+
+                                {% if record.working_hours %}
+                                <div class="text-muted">
+                                    Hours: {{ record.working_hours }}
+                                </div>
+                                {% endif %}
+
+                            </div>
+
+                            {% empty %}
+                            {% if day.in_month %}
+                            <span class="text-muted small">No records</span>
+                            {% endif %}
+                            {% endfor %}
+
+                        </td>
+                        {% endfor %}
+
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+</div>
+
+<!-- Legend -->
+<div class="card shadow-sm border-0">
+    <div class="card-body">
+
+        <h6 class="fw-bold mb-3">Attendance Status</h6>
+
+        <span class="badge bg-success me-2">Present</span>
+        <span class="badge bg-danger me-2">Absent</span>
+        <span class="badge bg-warning text-dark me-2">Half Day</span>
+        <span class="badge bg-info text-dark">On Leave</span>
+
+    </div>
+</div>
+
+{% endblock %}
